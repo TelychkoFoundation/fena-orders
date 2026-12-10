@@ -1,0 +1,228 @@
+// Data model: see docs/DESIGN.md. Money is integer minor units; rates are basis points.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Country {
+  GB
+  IE
+}
+
+enum Currency {
+  GBP
+  EUR
+}
+
+enum Category {
+  furniture
+  electronics
+}
+
+enum CouponState {
+  available
+  reserved
+  used
+}
+
+enum OrderStatus {
+  awaiting_payment
+  paid
+  expired
+  cancelled
+  refund_pending
+  refunded
+}
+
+enum PaymentOutcome {
+  succeeded
+  failed
+}
+
+enum OutboxType {
+  order_paid       @map("order.paid")
+  refund_requested @map("refund.requested")
+}
+
+enum OutboxStatus {
+  pending
+  published
+  done
+  failed
+}
+
+enum IdempotencyStatus {
+  in_progress
+  completed
+}
+
+// ---------- Existing data (seeded) ----------
+
+model Customer {
+  id                    String           @id @default(uuid()) @db.Uuid
+  name                  String
+  /// Stored trimmed and lower-cased; lookups normalise the input the same way.
+  email                 String           @unique
+  deliveryCountry       Country          @map("delivery_country")
+  orderCurrency         Currency         @map("order_currency")
+  completedOrdersCount  Int              @default(0) @map("completed_orders_count")
+  abandonedOrdersCount  Int              @default(0) @map("abandoned_orders_count")
+  coupons               DiscountCoupon[]
+  orders                Order[]
+
+  @@map("customers")
+}
+
+model DiscountCoupon {
+  id          String      @id @default(uuid()) @db.Uuid
+  customerId  String      @map("customer_id") @db.Uuid
+  customer    Customer    @relation(fields: [customerId], references: [id])
+  /// Stored upper-cased.
+  code        String
+  expired     Boolean     @default(false)
+  discountBps Int         @map("discount_bps")
+  /// null = applies to the whole order.
+  category    Category?
+  state       CouponState @default(available)
+  /// Order that currently reserves or has used the coupon.
+  orderId     String?     @map("order_id") @db.Uuid
+
+  @@unique([customerId, code])
+  @@map("discount_coupons")
+}
+
+model Product {
+  id                         String    @id @default(uuid()) @db.Uuid
+  name                       String
+  shortDescription           String    @map("short_description")
+  /// Can go negative when allowSellingWhenOutOfStock is true (backorder).
+  inStock                    Int       @map("in_stock")
+  allowSellingWhenOutOfStock Boolean   @default(false) @map("allow_selling_when_out_of_stock")
+  category                   Category?
+  priceGbpMinor              Int?      @map("price_gbp_minor")
+  priceEurMinor              Int?      @map("price_eur_minor")
+  orderLines                 OrderLine[]
+
+  @@map("products")
+}
+
+// ---------- Orders module ----------
+
+model Order {
+  id                String      @id @default(uuid()) @db.Uuid
+  number            Int         @unique @default(autoincrement())
+  customerId        String      @map("customer_id") @db.Uuid
+  customer          Customer    @relation(fields: [customerId], references: [id])
+  customerEmail     String      @map("customer_email")
+  deliveryCountry   Country     @map("delivery_country")
+  currency          Currency
+  status            OrderStatus @default(awaiting_payment)
+  vatRateBps        Int         @map("vat_rate_bps")
+
+  // Coupon snapshot
+  couponId          String?     @map("coupon_id") @db.Uuid
+  couponCode        String?     @map("coupon_code")
+  couponDiscountBps Int?        @map("coupon_discount_bps")
+  couponCategory    Category?   @map("coupon_category")
+
+  // Totals (sums of line values)
+  subtotalMinor     Int         @map("subtotal_minor")
+  discountMinor     Int         @map("discount_minor")
+  netMinor          Int         @map("net_minor")
+  vatMinor          Int         @map("vat_minor")
+  totalMinor        Int         @map("total_minor")
+
+  expiresAt         DateTime    @map("expires_at") @db.Timestamptz(3)
+  paidAt            DateTime?   @map("paid_at") @db.Timestamptz(3)
+  cancelledAt       DateTime?   @map("cancelled_at") @db.Timestamptz(3)
+  expiredAt         DateTime?   @map("expired_at") @db.Timestamptz(3)
+  refundRequestedAt DateTime?   @map("refund_requested_at") @db.Timestamptz(3)
+  refundedAt        DateTime?   @map("refunded_at") @db.Timestamptz(3)
+  createdAt         DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  lines             OrderLine[]
+  paymentAttempts   PaymentAttempt[]
+  outboxEvents      OutboxEvent[]
+
+  @@index([status, expiresAt])
+  @@index([customerId, createdAt(sort: Desc)])
+  @@map("orders")
+}
+
+model OrderLine {
+  id             String    @id @default(uuid()) @db.Uuid
+  orderId        String    @map("order_id") @db.Uuid
+  order          Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId      String    @map("product_id") @db.Uuid
+  product        Product   @relation(fields: [productId], references: [id])
+  // Snapshot
+  productName    String    @map("product_name")
+  category       Category?
+  unitPriceMinor Int       @map("unit_price_minor")
+  quantity       Int
+  subtotalMinor  Int       @map("subtotal_minor")
+  discountMinor  Int       @map("discount_minor")
+  netMinor       Int       @map("net_minor")
+  vatMinor       Int       @map("vat_minor")
+  totalMinor     Int       @map("total_minor")
+  /// Stock was insufficient when reserved; sold under allowSellingWhenOutOfStock.
+  backorder      Boolean   @default(false)
+
+  @@index([orderId])
+  @@map("order_lines")
+}
+
+model PaymentAttempt {
+  id            String         @id @default(uuid()) @db.Uuid
+  orderId       String         @map("order_id") @db.Uuid
+  order         Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  outcome       PaymentOutcome
+  amountMinor   Int            @map("amount_minor")
+  failureReason String?        @map("failure_reason")
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([orderId, createdAt])
+  @@map("payment_attempts")
+}
+
+/// Transactional outbox: written in the same transaction as the state change,
+/// published to BullMQ by the relay, processed by the worker.
+model OutboxEvent {
+  id          String       @id @default(uuid()) @db.Uuid
+  type        OutboxType
+  orderId     String       @map("order_id") @db.Uuid
+  order       Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  payload     Json         @default("{}")
+  status      OutboxStatus @default(pending)
+  attempts    Int          @default(0)
+  lastError   String?      @map("last_error")
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  publishedAt DateTime?    @map("published_at") @db.Timestamptz(3)
+  processedAt DateTime?    @map("processed_at") @db.Timestamptz(3)
+
+  @@index([status, createdAt])
+  @@index([orderId])
+  @@map("outbox_events")
+}
+
+model IdempotencyKey {
+  scope          String
+  key            String
+  requestHash    String            @map("request_hash")
+  status         IdempotencyStatus @default(in_progress)
+  responseStatus Int?              @map("response_status")
+  responseBody   Json?             @map("response_body")
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@id([scope, key])
+  @@index([createdAt])
+  @@map("idempotency_keys")
+}

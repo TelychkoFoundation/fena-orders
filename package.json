@@ -1,0 +1,35 @@
+{
+  "name": "fena-orders",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "setup": "npm run infra:up && npm run db:deploy && npm run db:seed",
+    "dev": "concurrently -k -n api,worker,web -c blue,magenta,green \"npm run dev -w apps/api\" \"npm run dev:worker -w apps/api\" \"npm run dev -w apps/web\"",
+    "infra:up": "docker compose up -d --wait",
+    "infra:down": "docker compose down",
+    "db:deploy": "npm run db:deploy -w apps/api",
+    "db:migrate": "npm run db:migrate -w apps/api",
+    "db:seed": "npm run db:seed -w apps/api",
+    "dev:api": "npm run dev -w apps/api",
+    "dev:worker": "npm run dev:worker -w apps/api",
+    "dev:web": "npm run dev -w apps/web",
+    "build": "npm run build --workspaces",
+    "test": "npm run test --workspaces --if-present"
+  },
+  "allowScripts": {
+    "@prisma/engines@7.10.1": true,
+    "@swc/core@1.16.30": true,
+    "esbuild@0.28.2": true,
+    "prisma@7.10.1": true,
+    "msgpackr-extract": false,
+    "fsevents": false
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}

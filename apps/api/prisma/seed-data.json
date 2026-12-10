@@ -1,0 +1,136 @@
+{
+  "customers": [
+    {
+      "id": "0b7c3f4e-1a2b-4c3d-8e9f-000000000001",
+      "name": "Alice Walker",
+      "email": "alice@example.com",
+      "deliveryCountry": "GB",
+      "orderCurrency": "GBP",
+      "completedOrdersCount": 0,
+      "abandonedOrdersCount": 0,
+      "discountCoupons": [
+        { "code": "WELCOME10", "expired": false, "discountPercentage": 10, "category": null },
+        { "code": "FURNITURE20", "expired": false, "discountPercentage": 20, "category": "furniture" },
+        { "code": "SUMMER15", "expired": true, "discountPercentage": 15, "category": null }
+      ]
+    },
+    {
+      "id": "0b7c3f4e-1a2b-4c3d-8e9f-000000000002",
+      "name": "Seán Murphy",
+      "email": "sean@example.ie",
+      "deliveryCountry": "IE",
+      "orderCurrency": "EUR",
+      "completedOrdersCount": 2,
+      "abandonedOrdersCount": 1,
+      "discountCoupons": [
+        { "code": "TECH15", "expired": false, "discountPercentage": 15, "category": "electronics" },
+        { "code": "LOYALTY12", "expired": false, "discountPercentage": 12.5, "category": null }
+      ]
+    },
+    {
+      "id": "0b7c3f4e-1a2b-4c3d-8e9f-000000000003",
+      "name": "Priya Shah",
+      "email": "priya@example.com",
+      "deliveryCountry": "GB",
+      "orderCurrency": "GBP",
+      "completedOrdersCount": 5,
+      "abandonedOrdersCount": 0,
+      "discountCoupons": []
+    },
+    {
+      "id": "0b7c3f4e-1a2b-4c3d-8e9f-000000000004",
+      "name": "Liam O'Brien",
+      "email": "liam@example.ie",
+      "deliveryCountry": "IE",
+      "orderCurrency": "EUR",
+      "completedOrdersCount": 0,
+      "abandonedOrdersCount": 0,
+      "discountCoupons": [
+        { "code": "FURNITURE25", "expired": false, "discountPercentage": 25, "category": "furniture" }
+      ]
+    }
+  ],
+  "products": [
+    {
+      "id": "5d1e2f3a-4b5c-4d6e-9f00-000000000001",
+      "name": "Oak Desk",
+      "shortDescription": "Solid oak desk, 140 x 70 cm.",
+      "inStock": 12,
+      "allowSellingWhenOutOfStock": false,
+      "category": "furniture",
+      "priceList": { "gbpMinor": 24900, "eurMinor": 28900 }
+    },
+    {
+      "id": "5d1e2f3a-4b5c-4d6e-9f00-000000000002",
+      "name": "Ergonomic Chair",
+      "shortDescription": "Adjustable office chair with lumbar support. Low stock.",
+      "inStock": 3,
+      "allowSellingWhenOutOfStock": false,
+      "category": "furniture",
+      "priceList": { "gbpMinor": 18950, "eurMinor": 21950 }
+    },
+    {
+      "id": "5d1e2f3a-4b5c-4d6e-9f00-000000000003",
+      "name": "Bookshelf",
+      "shortDescription": "Five-shelf bookcase. Out of stock, available on backorder.",
+      "inStock": 0,
+      "allowSellingWhenOutOfStock": true,
+      "category": "furniture",
+      "priceList": { "gbpMinor": 8999, "eurMinor": 10499 }
+    },
+    {
+      "id": "5d1e2f3a-4b5c-4d6e-9f00-000000000004",
+      "name": "27\" Monitor",
+      "shortDescription": "27-inch 4K IPS monitor.",
+      "inStock": 25,
+      "allowSellingWhenOutOfStock": false,
+      "category": "electronics",
+      "priceList": { "gbpMinor": 21999, "eurMinor": 25499 }
+    },
+    {
+      "id": "5d1e2f3a-4b5c-4d6e-9f00-000000000005",
+      "name": "Mechanical Keyboard",
+      "shortDescription": "Tenkeyless mechanical keyboard. Sold out.",
+      "inStock": 0,
+      "allowSellingWhenOutOfStock": false,
+      "category": "electronics",
+      "priceList": { "gbpMinor": 8950, "eurMinor": 9950 }
+    },
+    {
+      "id": "5d1e2f3a-4b5c-4d6e-9f00-000000000006",
+      "name": "USB-C Hub",
+      "shortDescription": "7-in-1 USB-C hub.",
+      "inStock": 100,
+      "allowSellingWhenOutOfStock": false,
+      "category": "electronics",
+      "priceList": { "gbpMinor": 3499, "eurMinor": 3999 }
+    },
+    {
+      "id": "5d1e2f3a-4b5c-4d6e-9f00-000000000007",
+      "name": "Desk Lamp",
+      "shortDescription": "LED desk lamp with dimmer.",
+      "inStock": 40,
+      "allowSellingWhenOutOfStock": false,
+      "category": null,
+      "priceList": { "gbpMinor": 1999, "eurMinor": 2333 }
+    },
+    {
+      "id": "5d1e2f3a-4b5c-4d6e-9f00-000000000008",
+      "name": "Wireless Headphones",
+      "shortDescription": "Noise-cancelling headphones. Sold in GBP only.",
+      "inStock": 15,
+      "allowSellingWhenOutOfStock": false,
+      "category": "electronics",
+      "priceList": { "gbpMinor": 14999 }
+    },
+    {
+      "id": "5d1e2f3a-4b5c-4d6e-9f00-000000000009",
+      "name": "Cork Notice Board",
+      "shortDescription": "60 x 90 cm cork board. Sold in EUR only.",
+      "inStock": 8,
+      "allowSellingWhenOutOfStock": false,
+      "category": null,
+      "priceList": { "eurMinor": 1999 }
+    }
+  ]
+}

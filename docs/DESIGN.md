@@ -124,7 +124,7 @@ Order response (shape shared by create, details and actions):
 ```
 `confirmationEmail` is `{ "status": "pending" | "sent" | "failed", "attempts": n }` once the order is paid.
 
-Error codes: `VALIDATION_ERROR` 400 (incl. merged quantity > 100), `CUSTOMER_NOT_FOUND` 422 on quote/create, 404 on lookup/list, `PRODUCT_NOT_FOUND` 422, `PRODUCT_UNAVAILABLE_IN_CURRENCY` 422, `INSUFFICIENT_STOCK` 409, `COUPON_NOT_FOUND` 422, `COUPON_EXPIRED` 422, `COUPON_UNAVAILABLE` 409 (reserved or used), `COUPON_NOT_APPLICABLE` 422, `ORDER_NOT_FOUND` 404, `INVALID_STATE` 409 (action not allowed for current status, incl. payment after expiry), `REFUND_WINDOW_CLOSED` 409.
+Error codes: `VALIDATION_ERROR` 400 (incl. merged quantity > 100), `CUSTOMER_NOT_FOUND` 422 on quote/create, 404 on lookup/list, `PRODUCT_NOT_FOUND` 422, `PRODUCT_UNAVAILABLE_IN_CURRENCY` 422, `INSUFFICIENT_STOCK` 409, `COUPON_NOT_FOUND` 422, `COUPON_EXPIRED` 422, `COUPON_UNAVAILABLE` 409 (reserved or used), `COUPON_NOT_APPLICABLE` 422, `ORDER_NOT_FOUND` 404, `INVALID_STATE` 409 (action not allowed for current status, incl. payment after expiry), `REFUND_WINDOW_CLOSED` 409, `TOO_MANY_REQUESTS` 429 (with `Retry-After`; per IP: 10 order creations and 20 customer lookups per minute, 300 requests per minute overall).
 
 ## Seed data
 The brief describes the structures but ships no data, so `apps/api/prisma/seed.ts` provides a small set covering the edge cases: GB/GBP and IE/EUR customers; active, expired, category and whole-order coupons; products with low stock, zero stock with and without backorder, and a price in only one currency.

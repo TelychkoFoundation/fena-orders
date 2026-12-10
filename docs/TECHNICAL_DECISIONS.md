@@ -50,14 +50,16 @@ Integer minor units everywhere, percentages as basis points, half-up rounding pe
 
 ## Testing approach
 
-The risky parts are concurrency and failure handling, so most tests are integration tests against a real Postgres: parallel checkouts, racing transitions, lost jobs, failing email. Worker logic is called directly with fake jobs instead of waiting for BullMQ timers, which keeps the suite fast (about 5 seconds) and deterministic. To check that the tests catch real bugs, I removed four of the core guards one at a time and confirmed each made a test fail.
+The risky parts are concurrency and failure handling, so most tests are integration tests against a real Postgres: parallel checkouts, racing transitions, lost jobs, failing email. Worker logic is called directly with fake jobs instead of waiting for BullMQ timers, which keeps the suite fast (about 5 seconds) and deterministic. To check that the tests catch real bugs, I removed core guards one at a time and confirmed each made a test fail.
 
-Not covered by automated tests: the React app (I checked it manually on desktop and mobile widths), and BullMQ's own scheduling and retry timing, which I treat as a dependency.
+On top of that, two Playwright tests run the real system (API, worker, Postgres, Redis, Mailpit) in a browser at desktop and mobile sizes. One covers the full purchase-to-refund flow. The other covers expiry with the browser closed. E2E stays deliberately small: the edge cases live in the faster integration tests, and the browser tests prove the pieces work together.
+
+Not covered: BullMQ's own scheduling and retry timing, which I treat as a dependency.
 
 ## Known limitations
 
 - **No authentication.** Anyone who knows a customer's email can see their orders, and anyone with an order id can act on it. This is a conscious scope decision from the brief, not an oversight.
-- **No rate limiting or per-customer cap on open orders.** Combined with no auth, a script could keep creating orders and hold stock (or a known customer's coupon) for 10 minutes at a time. In production: auth, per-IP and per-customer throttling, and a cap on open `awaiting_payment` orders per customer.
+- **Rate limits are per IP only.** Order creation is limited to 10 per minute and customer lookup to 20 per minute. The counters live in Redis, so the limits hold across API instances, and if Redis is down the limits are skipped rather than blocking checkout. A distributed script could still hold stock for 10 minutes at a time. With auth, I'd add per-customer limits and a cap on open `awaiting_payment` orders per customer. Behind a load balancer, `TRUST_PROXY` must be set so the client IP is used.
 - **Idempotency keys are scoped by method and path, not by caller**, because there is no caller identity. A key collision between two clients ends in a 422, never in one client seeing another's response (the stored response is only replayed for an identical body).
 - **Payments are simulated.** A real provider adds webhooks and the "charged, but the webhook arrived after expiry" case, which needs an automatic refund. The current state machine rejects late payments and has no such compensation yet.
 - **A refund that exhausts its retries** leaves the order in `refund_pending`. It's visible in the outbox table, but there's no alert or admin screen.

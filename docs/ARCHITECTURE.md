@@ -42,7 +42,7 @@ Dashed boxes are simulated locally.
 
 **PostgreSQL** is the source of truth for everything, including the outbox and idempotency keys. Correctness relies on its transactions and conditional updates, not on in-process locks, so any number of API and worker instances can run at once.
 
-**Redis / BullMQ** handles delivery and timing: delayed jobs, retries with backoff, and periodic schedules. Losing Redis data delays work but doesn't lose it. The sweeper re-derives expiry from the database, and unpublished outbox events are still in Postgres.
+**Redis / BullMQ** handles delivery and timing: delayed jobs, retries with backoff, and periodic schedules. Redis also holds the rate-limit counters, so the limits are shared by all API instances. Losing Redis data delays work but doesn't lose it. The sweeper re-derives expiry from the database, and unpublished outbox events are still in Postgres.
 
 ## Key flows
 

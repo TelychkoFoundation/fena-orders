@@ -58,10 +58,11 @@ curl -X POST localhost:3000/api/orders -H 'Content-Type: application/json' -H 'I
 ## Tests
 
 ```bash
-npm test
+npm test          # unit and integration tests, about 5 seconds
+npm run test:e2e  # browser tests, about 40 seconds
 ```
 
-The tests need the Docker services running (`npm run infra:up`). They create and migrate their own `fena_orders_test` database and use Redis DB 1, so they don't touch the demo data.
+Both need the Docker services running (`npm run infra:up`). Neither touches the demo data. Integration tests use their own `fena_orders_test` database and Redis DB 1. E2E tests use `fena_orders_e2e`, Redis DB 2 and their own ports, so they can run while `npm run dev` is up. The first E2E run may need `npx playwright install chromium`.
 
 Most of the suite is integration tests against real Postgres. The things that can actually go wrong here are concurrency problems, and mocking the database would hide exactly those. What's covered:
 
@@ -72,8 +73,12 @@ Most of the suite is integration tests against real Postgres. The things that ca
 - **Email:** retries, giving up after five attempts without touching the paid order, manual resend, and duplicate deliveries.
 - **Refunds:** the full async flow, plus the 14-day window.
 - **Idempotency keys:** replay, concurrent duplicates, a reused key with a different body, and a failed request releasing its key.
+- **Rate limits:** checkout and lookup limits, and a limit shared by two API instances.
+- **End to end (Playwright, desktop and mobile):**
+  - The whole flow in a real browser against the real API, worker and Mailpit: checkout with a coupon, a declined then a successful payment, the confirmation email arriving in the inbox, and a refund. Desktop runs as a GB customer and mobile as an IE customer, so both VAT rates and currencies are covered.
+  - An order expiring with the browser closed, with its stock returned.
 
-I also broke four of the core rules in the code one at a time, for example letting payment ignore the deadline or reserving a coupon without checking it, to confirm each one fails a test.
+I also broke core rules in the code one at a time to confirm each one fails a test. Examples: letting payment ignore the deadline, reserving a coupon without checking it, keeping rate-limit counters per process, and stopping the order page from refreshing during a refund.
 
 ## Layout
 

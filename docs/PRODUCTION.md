@@ -15,7 +15,7 @@ What I'd do before real customers use this, roughly in priority order.
 - **Monitoring and alerts:** API latency and error rate, queue depth and job failures per queue, outbox lag (oldest pending event), count of `failed` outbox events, overdue `awaiting_payment` orders (would mean expiry is broken), and refunds stuck in `refund_pending`.
 - **Structured JSON logs** with request id and order id, and tracing across API → queue → worker.
 - **An admin view** for failed emails and refunds, replacing the `outbox:retry` script.
-- **Rate limiting** on checkout and payment endpoints, and on email lookup to stop enumeration. Security headers (helmet) and a cap on open orders per customer.
+- **Rate limiting** per customer once there is auth (per-IP limits in Redis are already in place, with `TRUST_PROXY` set behind the load balancer), a cap on open orders per customer, and security headers (helmet).
 - **Data retention:** archive or delete old idempotency keys (already purged after 24h) and processed outbox rows.
 
 ## Scaling, when needed

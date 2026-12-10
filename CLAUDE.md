@@ -31,7 +31,8 @@ npm install                            # also generates the Prisma client
 cp apps/api/.env.example apps/api/.env
 npm run setup                          # Docker services + migrations + seed
 npm run dev                            # API :3000, worker, web :5173
-npm test                               # needs the Docker services running
+npm test                               # unit + integration; needs the Docker services running
+npm run test:e2e                       # Playwright, own DB/ports; safe alongside npm run dev
 npm run outbox:retry -w apps/api -- --all-failed   # re-queue failed emails/refunds
 ```
 
@@ -62,5 +63,7 @@ Local services are bound to 127.0.0.1: Postgres :5433, Redis :6380, Mailpit SMTP
 - Prisma 7: the client is generated into `apps/api/src/generated/prisma` (gitignored, CJS, `importFileExtension = "js"`) and uses `@prisma/adapter-pg`. Run `npm run db:generate -w apps/api` after schema changes.
 - CHECK constraints are not in `schema.prisma`. They live in the hand-written migration `*_check_constraints`. Add new invariants the same way, in a new migration.
 - Never edit an applied migration. Create a new one. `prisma migrate reset` wipes data; don't use it on the demo database.
-- Tests use the `fena_orders_test` database and Redis DB 1. `test/global-setup.ts` refuses to run against a database whose name doesn't end in `_test`.
+- Integration tests use the `fena_orders_test` database and Redis DB 1, E2E uses `fena_orders_e2e`, Redis DB 2 and ports 3200/5273. The API is built to `dist-e2e` for E2E so it doesn't clash with `nest --watch`.
+- Rate limits are raised in test env; `test/rate-limit.spec.ts` lowers them by setting env before importing the app.
+- `test/global-setup.ts` and `e2e/prepare-db.mjs` refuse to reset a database whose name doesn't end in `_test` / `_e2e`.
 - The original brief PDF is not part of the repo and must not be committed.

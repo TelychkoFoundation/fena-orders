@@ -11,3 +11,8 @@ coverage/
 # Generated Prisma client
 apps/api/src/generated/
 *.tsbuildinfo
+
+# E2E
+apps/api/dist-e2e/
+test-results/
+playwright-report/

@@ -1,0 +1,4 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "outDir": "./dist-e2e", "tsBuildInfoFile": "./dist-e2e/.tsbuildinfo" }
+}

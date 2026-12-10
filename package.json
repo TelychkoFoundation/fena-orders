@@ -19,7 +19,8 @@
     "dev:worker": "npm run dev:worker -w apps/api",
     "dev:web": "npm run dev -w apps/web",
     "build": "npm run build --workspaces",
-    "test": "npm run test --workspaces --if-present"
+    "test": "npm run test --workspaces --if-present",
+    "test:e2e": "playwright test"
   },
   "allowScripts": {
     "@prisma/engines@7.10.1": true,
@@ -30,6 +31,7 @@
     "fsevents": false
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "concurrently": "^10.1.0"
   },
   "overrides": {

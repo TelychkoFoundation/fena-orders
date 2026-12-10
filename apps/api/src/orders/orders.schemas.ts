@@ -35,6 +35,6 @@ export const OrderIdParam = z.uuid();
 
 export const PaymentRequest = z.object({
   outcome: z.enum(['success', 'failure']),
-  /** Simulated decline reason, recorded on the failed attempt. */
-  failureReason: z.string().trim().min(1).max(100).optional(),
+  /** Simulated decline reason, recorded on the failed attempt and shown to the customer, hence a fixed list. */
+  failureReason: z.enum(['card_declined', 'insufficient_funds', 'expired_card', 'authentication_failed']).optional(),
 });

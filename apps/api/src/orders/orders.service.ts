@@ -9,7 +9,7 @@ import { priceFor, type Currency } from '../products/price';
 import { ExpiryScheduler } from './expiry.scheduler';
 import { orderDetailsInclude, toOrderDto, type OrderDto } from './order.mapper';
 import { priceLines, type Category, type PricedLine, type Totals } from './pricing';
-import { MAX_QUANTITY, type OrderRequest } from './orders.schemas';
+import { MAX_QUANTITY, OrderIdParam, type OrderRequest } from './orders.schemas';
 
 /** Product fields needed to price a line; same shape whether read normally or returned by the stock UPDATE. */
 interface ProductRow {
@@ -286,6 +286,8 @@ function encodeCursor(createdAt: Date, id: string): string {
 function decodeCursor(cursor: string): { createdAt: Date; id: string } {
   const [iso, id] = Buffer.from(cursor, 'base64url').toString().split('|');
   const createdAt = new Date(iso);
-  if (!id || Number.isNaN(createdAt.getTime())) throw new DomainError('VALIDATION_ERROR', 'Invalid cursor');
+  if (!OrderIdParam.safeParse(id).success || Number.isNaN(createdAt.getTime())) {
+    throw new DomainError('VALIDATION_ERROR', 'Invalid cursor');
+  }
   return { createdAt, id };
 }

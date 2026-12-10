@@ -131,6 +131,20 @@ describe('POST /orders', () => {
   });
 });
 
+describe('input hardening', () => {
+  it('a malformed list cursor is a 400, not a database error', async () => {
+    const cursor = Buffer.from(`${new Date().toISOString()}|not-a-uuid`).toString('base64url');
+    const res = await http().get(`/api/orders?email=alice@example.com&cursor=${cursor}`).expect(400);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('only accepts known decline reasons, since they are shown to the customer', async () => {
+    const { body } = await http().post('/api/orders').send(order({ items: [{ productId: IDS.hub, quantity: 1 }] })).expect(201);
+    await http().post(`/api/orders/${body.id}/payments`).send({ outcome: 'failure', failureReason: 'Call +44 000 to fix your card' }).expect(400);
+    await http().post(`/api/orders/${body.id}/payments`).send({ outcome: 'failure', failureReason: 'insufficient_funds' }).expect(201);
+  });
+});
+
 describe('Idempotency-Key', () => {
   const body = order({ items: [{ productId: IDS.hub, quantity: 1 }] });
 
@@ -160,6 +174,23 @@ describe('Idempotency-Key', () => {
       .send(order({ items: [{ productId: IDS.hub, quantity: 2 }] }))
       .expect(422);
     expect(res.body.error.code).toBe('IDEMPOTENCY_KEY_MISMATCH');
+  });
+
+  it('takes over a key left in progress by a crashed request after a timeout', async () => {
+    await ctx.prisma.$executeRaw`
+      INSERT INTO idempotency_keys (scope, key, request_hash, status, created_at)
+      VALUES ('POST /api/orders', 'k5', 'whatever', 'in_progress', now())`;
+    await http().post('/api/orders').set('Idempotency-Key', 'k5').send(body).expect(422); // different body: mismatch
+
+    const hash = (await ctx.prisma.idempotencyKey.findFirstOrThrow({ where: { key: 'k5' } })).requestHash;
+    expect(hash).toBe('whatever');
+    await ctx.prisma.idempotencyKey.deleteMany({ where: { key: 'k5' } });
+
+    await http().post('/api/orders').set('Idempotency-Key', 'k6').send(body).expect(201);
+    await ctx.prisma.$executeRaw`
+      UPDATE idempotency_keys SET status = 'in_progress', created_at = now() - interval '2 minutes' WHERE key = 'k6'`;
+    const retry = await http().post('/api/orders').set('Idempotency-Key', 'k6').send(body).expect(201);
+    expect(retry.headers['idempotent-replayed']).toBeUndefined(); // handler ran again
   });
 
   it('releases the key when the request fails, so the client can retry', async () => {

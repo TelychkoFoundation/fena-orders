@@ -57,6 +57,8 @@ Not covered by automated tests: the React app (I checked it manually on desktop 
 ## Known limitations
 
 - **No authentication.** Anyone who knows a customer's email can see their orders, and anyone with an order id can act on it. This is a conscious scope decision from the brief, not an oversight.
+- **No rate limiting or per-customer cap on open orders.** Combined with no auth, a script could keep creating orders and hold stock (or a known customer's coupon) for 10 minutes at a time. In production: auth, per-IP and per-customer throttling, and a cap on open `awaiting_payment` orders per customer.
+- **Idempotency keys are scoped by method and path, not by caller**, because there is no caller identity. A key collision between two clients ends in a 422, never in one client seeing another's response (the stored response is only replayed for an identical body).
 - **Payments are simulated.** A real provider adds webhooks and the "charged, but the webhook arrived after expiry" case, which needs an automatic refund. The current state machine rejects late payments and has no such compensation yet.
 - **A refund that exhausts its retries** leaves the order in `refund_pending`. It's visible in the outbox table, but there's no alert or admin screen.
 - **Single currency per customer and no currency conversion**, as in the existing data model.

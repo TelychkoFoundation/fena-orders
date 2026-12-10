@@ -40,18 +40,18 @@ export const api = {
     request<Order>('/orders', { method: 'POST', body: json(body), idempotencyKey }),
   listOrders: (email: string, cursor?: string) =>
     request<{ items: OrderSummary[]; nextCursor: string | null }>(
-      `/orders?email=${encodeURIComponent(email)}&limit=20${cursor ? `&cursor=${cursor}` : ''}`,
+      `/orders?email=${encodeURIComponent(email)}&limit=20${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`,
     ),
-  order: (id: string) => request<Order>(`/orders/${id}`),
+  order: (id: string) => request<Order>(`/orders/${encodeURIComponent(id)}`),
   pay: (id: string, outcome: 'success' | 'failure', idempotencyKey: string) =>
-    request<{ attempt: PaymentAttempt; order: Order }>(`/orders/${id}/payments`, {
+    request<{ attempt: PaymentAttempt; order: Order }>(`/orders/${encodeURIComponent(id)}/payments`, {
       method: 'POST',
       body: json(outcome === 'failure' ? { outcome, failureReason: 'card_declined' } : { outcome }),
       idempotencyKey,
     }),
-  cancel: (id: string) => request<Order>(`/orders/${id}/cancel`, { method: 'POST' }),
+  cancel: (id: string) => request<Order>(`/orders/${encodeURIComponent(id)}/cancel`, { method: 'POST' }),
   refund: (id: string, idempotencyKey: string) =>
-    request<Order>(`/orders/${id}/refund`, { method: 'POST', idempotencyKey }),
+    request<Order>(`/orders/${encodeURIComponent(id)}/refund`, { method: 'POST', idempotencyKey }),
 };
 
 /** Customer-facing wording for API error codes. */

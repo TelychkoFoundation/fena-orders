@@ -1,3 +1,4 @@
+# Local development only: ports are bound to 127.0.0.1 and credentials are throwaway defaults.
 services:
   postgres:
     image: postgres:17-alpine
@@ -6,7 +7,7 @@ services:
       POSTGRES_PASSWORD: fena
       POSTGRES_DB: fena_orders
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -20,7 +21,7 @@ services:
     # BullMQ needs keys to survive eviction: never drop queue data under memory pressure.
     command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
     ports:
-      - "6380:6379"
+      - "127.0.0.1:6380:6379"
     volumes:
       - redisdata:/data
     healthcheck:
@@ -31,10 +32,10 @@ services:
 
   # Local SMTP server with a web inbox (http://localhost:8025) to see confirmation emails.
   mailpit:
-    image: axllent/mailpit:latest
+    image: axllent/mailpit:v1.34.1
     ports:
-      - "1025:1025"
-      - "8025:8025"
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
 
 volumes:
   pgdata:

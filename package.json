@@ -31,5 +31,9 @@
   },
   "devDependencies": {
     "concurrently": "^10.1.0"
+  },
+  "overrides": {
+    "effect": "3.22.6",
+    "minimatch": "11.0.12"
   }
 }

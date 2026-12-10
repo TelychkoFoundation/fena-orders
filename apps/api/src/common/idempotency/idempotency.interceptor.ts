@@ -8,6 +8,7 @@ import { DomainError } from '../errors';
 import { PrismaService } from '../../prisma/prisma.service';
 
 const IDEMPOTENT = 'idempotent';
+const STALE_AFTER_SECONDS = 60;
 
 /** Marks a write endpoint as accepting the `Idempotency-Key` header. */
 export const Idempotent = () => SetMetadata(IDEMPOTENT, true);
@@ -18,7 +19,8 @@ export const Idempotent = () => SetMetadata(IDEMPOTENT, true);
  * - First request with a key claims it (`INSERT … ON CONFLICT DO NOTHING`), runs, stores the response.
  * - Same key + same body: the stored response is replayed, the handler does not run again.
  * - Same key + different body: 422. Same key while the first request is still running: 409.
- * - If the handler fails, the key is released so the client can retry. Business rules
+ * - If the handler fails, the key is released so the client can retry. A key stuck in progress
+ *   (crash mid-request) is taken over after 60 seconds. Business rules
  *   (e.g. conditional status updates) still guarantee the operation itself is not applied twice.
  */
 @Injectable()
@@ -51,7 +53,16 @@ export class IdempotencyInterceptor implements NestInterceptor {
       VALUES (${scope}, ${key}, ${requestHash}, 'in_progress', now())
       ON CONFLICT DO NOTHING`;
 
-    if (claimed === 0) {
+    // A key left in progress by a crashed request is taken over after a timeout,
+    // otherwise the client would get 409 until the daily purge.
+    const reclaimed =
+      claimed === 0 &&
+      (await this.prisma.$executeRaw`
+        UPDATE idempotency_keys SET created_at = now()
+         WHERE scope = ${scope} AND key = ${key} AND request_hash = ${requestHash}
+           AND status = 'in_progress' AND created_at < now() - make_interval(secs => ${STALE_AFTER_SECONDS})`) === 1;
+
+    if (claimed === 0 && !reclaimed) {
       const existing = await this.prisma.idempotencyKey.findUnique({ where });
       if (existing && existing.requestHash !== requestHash) {
         throw new DomainError('IDEMPOTENCY_KEY_MISMATCH', 'Idempotency-Key was already used with a different request');

@@ -1,72 +1,66 @@
-# Fena — Orders Module (Full-Stack Assessment)
+# Fena: Orders module
 
-The original brief is at `~/Downloads/Fena — Full-Stack Engineering Assessment.pdf`. Don't commit it.
-Business decisions and assumptions are in `docs/DECISIONS.md`, which is the source of truth for business rules.
+Take-home assessment: the Orders module for an existing shop. Customers and products are seed data. Authentication and customer/product management are out of scope.
 
-## Language
-- Write code, comments, commits and all docs in English. The docs are submitted to Fena.
+All features and deliverables from the brief are done. Further work is maintenance: keep the code, tests and docs consistent with each other.
 
-## Task in short
-Build the Orders module for an existing e-commerce app. Customers and products already exist and come as seed data. Authentication and management of customers and products are out of scope.
+## Where things are
 
-Features:
-- Create an order: several products, customer email, optional coupon, VAT for GB/IE, full breakdown shown to the customer.
-- Simulate successful and failed payments.
-- Expire an unpaid order 10 minutes after creation. This must run on the server and not depend on the browser.
-- Send a confirmation email after payment, asynchronously and with retries. It must not delay or affect payment.
-- Full refund of a paid order, simulated.
-- Order list, order details, statuses and the actions available for the current status.
+| What | Where |
+|---|---|
+| Business rules (source of truth) | `docs/DECISIONS.md` |
+| Data model, state machine, HTTP API | `docs/DESIGN.md` |
+| Architecture diagram, real vs. simulated | `docs/ARCHITECTURE.md` |
+| Technical decisions, known limitations | `docs/TECHNICAL_DECISIONS.md` |
+| Production readiness | `docs/PRODUCTION.md` |
+| AI usage summary | `docs/AI_USAGE.md` |
+| Pricing (pure functions) | `apps/api/src/orders/pricing.ts` |
+| Order creation and reservation | `apps/api/src/orders/orders.service.ts` |
+| Every status transition | `apps/api/src/orders/order-lifecycle.service.ts` |
+| Worker: expiry, sweeper, outbox relay, email, refunds | `apps/api/src/worker/` |
+| Web app | `apps/web/src/` |
 
-## Stack (agreed)
-- **API:** NestJS (TypeScript).
-- **Worker:** separate process from the same codebase, so it can be scaled on its own.
-- **DB:** PostgreSQL + Prisma 7 (`prisma-client` generator → `apps/api/src/generated/prisma`, CJS, `@prisma/adapter-pg`). CHECK constraints live in a hand-written migration.
-- **Queue / scheduler:** Redis + BullMQ (delayed jobs, retries with backoff).
-- **Frontend:** React + Vite, responsive (mobile and desktop).
-- **Local run:** docker-compose for Postgres (:5433), Redis (:6380) and Mailpit (SMTP :1025, UI :8025), plus npm workspaces. Env lives in `apps/api/.env` (copy of `.env.example`).
+The API (`apps/api/src/main.ts`) and the worker (`apps/api/src/worker.ts`) are two entry points of one NestJS codebase and are deployed separately.
 
-## Planned layout
+## Commands
+
+Run from the repo root. Node.js 22+ and Docker are required.
+
+```bash
+npm install                            # also generates the Prisma client
+cp apps/api/.env.example apps/api/.env
+npm run setup                          # Docker services + migrations + seed
+npm run dev                            # API :3000, worker, web :5173
+npm test                               # needs the Docker services running
+npm run outbox:retry -w apps/api -- --all-failed   # re-queue failed emails/refunds
 ```
-apps/api      NestJS: HTTP API (main.ts) + worker entrypoint (worker.ts)
-apps/web      React + Vite
-docs/         DECISIONS, DESIGN (data model, API), ARCHITECTURE, TECHNICAL_DECISIONS, PRODUCTION, AI_USAGE
-docker-compose.yml
-```
 
-## Core engineering rules
-- Money is stored as integer minor units, never floats.
-- VAT is rounded per line, half-up.
+Local services are bound to 127.0.0.1: Postgres :5433, Redis :6380, Mailpit SMTP :1025 and web UI :8025.
+
+## Engineering rules
+
+- Money is stored as integer minor units, never floats. Rates and discounts are basis points.
+- VAT is rounded per line, half-up, with integer arithmetic.
 - Price, VAT rate and discount are snapshotted on the order.
-- Status transitions are conditional updates (`UPDATE ... WHERE status = <expected>`), which makes them idempotent and safe with multiple instances and concurrent requests. The first committed transition wins, e.g. payment vs. expiry.
-- Stock and coupon reservation happen in the order-creation transaction, using atomic updates or row locks. Both are released on expiry or cancellation.
-- Expiry has two mechanisms:
-  - a BullMQ delayed job, scheduled when the order is created;
-  - a periodic sweeper that catches anything the delayed job missed (restarts, lost jobs).
-- Email uses the transactional outbox pattern:
-  1. The payment transaction writes the event to the outbox.
-  2. A relay publishes it to the queue.
-  3. The worker sends it with retries.
-  4. If retries run out, the event is marked as failed and kept for manual resend.
-- Refund is asynchronous: `refund_pending` → `refunded`, handled by the worker.
-- Write endpoints (create order, pay, refund) accept an `Idempotency-Key` header.
+- Status transitions are conditional updates (`UPDATE ... WHERE status = <expected>`), which makes them idempotent and safe with multiple instances and concurrent requests. The first committed transition wins, e.g. payment vs. expiry. Time checks use the database clock (`now()`).
+- All transitions go through `OrderLifecycle`. Do not update `orders.status` anywhere else.
+- Stock and coupon reservation happen in the order-creation transaction, using conditional updates in product-id order. The same order is used when releasing, which prevents deadlocks.
+- Expiry has two mechanisms: a BullMQ delayed job, scheduled when the order is created; a periodic sweeper that catches anything the delayed job missed. Both call the same idempotent transition.
+- Email uses the transactional outbox pattern. The outbox row, not the BullMQ job, is the source of truth. Email failures must never change the order.
+- Refunds are asynchronous: `paid` → `refund_pending` → `refunded`, completed by the worker.
+- `POST /orders`, `/payments` and `/refund` accept an `Idempotency-Key` header.
+- Validate all external input with zod. Raw SQL only through tagged templates (`$queryRaw`), never string concatenation.
 
-## Deliverables (from the brief)
-- GitHub repo
-- Setup instructions
-- High-level production architecture diagram, stating what is implemented, what is simulated and what is needed for prod
-- Technical decisions, assumptions and limitations
-- Automated tests: choice of scenarios matters more than coverage
-- Production-readiness notes
-- AI-assisted development summary with example prompts
+## Conventions
 
-The brief asks for **concise** docs.
+- Code, comments, commits and docs are in English. The docs are submitted to Fena and should stay short and plain.
+- A change to business rules updates `docs/DECISIONS.md`. A change to the API or schema updates `docs/DESIGN.md`.
+- Every fix or new rule gets a test. Integration tests run against real Postgres, because the risky parts are concurrency and failure handling. Call worker logic directly with `fakeJob()` from `apps/api/test/helpers.ts` instead of waiting for BullMQ.
 
-## Status
-- [x] Requirements analysis, clarifying questions, business decisions (`docs/DECISIONS.md`)
-- [x] Data model and API contract (`docs/DESIGN.md`)
-- [x] Project scaffold (workspaces, docker-compose, seed)
-- [x] Orders: creation and pricing (quote, create with reservation, list, details, idempotency)
-- [x] Payments, expiry, email, refunds (OrderLifecycle, worker processors, outbox relay, `outbox:retry` script)
-- [x] Frontend (shop + live quote, orders list, order details with actions; checked in Chrome at 1280px and 390px)
-- [x] Tests (53: pricing unit + integration on real Postgres: races, expiry/sweeper, outbox/email retries, refunds, idempotency; mutation-checked)
-- [x] Docs: README, ARCHITECTURE (mermaid, render-checked), TECHNICAL_DECISIONS, PRODUCTION, AI_USAGE
+## Gotchas
+
+- Prisma 7: the client is generated into `apps/api/src/generated/prisma` (gitignored, CJS, `importFileExtension = "js"`) and uses `@prisma/adapter-pg`. Run `npm run db:generate -w apps/api` after schema changes.
+- CHECK constraints are not in `schema.prisma`. They live in the hand-written migration `*_check_constraints`. Add new invariants the same way, in a new migration.
+- Never edit an applied migration. Create a new one. `prisma migrate reset` wipes data; don't use it on the demo database.
+- Tests use the `fena_orders_test` database and Redis DB 1. `test/global-setup.ts` refuses to run against a database whose name doesn't end in `_test`.
+- The original brief PDF is not part of the repo and must not be committed.

@@ -18,10 +18,10 @@ Stack: NestJS API and a separate worker process (same codebase), PostgreSQL with
 You need Node.js 22+ and Docker.
 
 ```bash
-npm install
+npm install                              # also generates the Prisma client
 cp apps/api/.env.example apps/api/.env
-npm run setup     # starts Postgres, Redis and Mailpit, applies migrations, seeds data
-npm run dev       # API on :3000, worker, web on :5173
+npm run setup                            # starts Postgres, Redis and Mailpit, migrates, seeds
+npm run dev                              # runs the API (:3000), the worker and the web app (:5173)
 ```
 
 Open http://localhost:5173. Confirmation emails land in Mailpit at http://localhost:8025.

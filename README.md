@@ -26,7 +26,7 @@ npm run dev       # API on :3000, worker, web on :5173
 
 Open http://localhost:5173. Confirmation emails land in Mailpit at http://localhost:8025.
 
-The containers use ports 5433 (Postgres), 6380 (Redis), 1025 and 8025 (Mailpit), so they don't clash with anything already running on the default ports.
+The containers use ports 5433 (Postgres), 6380 (Redis), 1025 and 8025 (Mailpit), so they don't clash with anything already running on the default ports. They're bound to localhost only.
 
 ### Trying it out
 

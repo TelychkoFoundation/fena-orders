@@ -95,7 +95,7 @@ Base path `/api`. JSON. Errors use one shape:
 | `POST /orders` ⚷ | Create order, reserve stock and coupon | 201 order |
 | `GET /orders?email=&cursor=&limit=` | Customer's orders, newest first, keyset pagination on `(createdAt, id)` | 200 `{ items, nextCursor }` / 404 `CUSTOMER_NOT_FOUND` |
 | `GET /orders/:id` | Details: lines, totals, status, payment attempts, email status, `availableActions` | 200 / 404 |
-| `POST /orders/:id/payments` ⚷ | Simulated payment, body `{ "outcome": "success" \| "failure", "failureReason"?: string }`. A decline is a recorded outcome, not an HTTP error | 201 `{ attempt, order }` |
+| `POST /orders/:id/payments` ⚷ | Simulated payment, body `{ "outcome": "success" \| "failure", "failureReason"?: "card_declined" \| "insufficient_funds" \| "expired_card" \| "authentication_failed" }`. A decline is a recorded outcome, not an HTTP error | 201 `{ attempt, order }` |
 | `POST /orders/:id/cancel` | Cancel unpaid order | 200 order |
 | `POST /orders/:id/refund` ⚷ | Request full refund | 202 order (`refund_pending`) |
 

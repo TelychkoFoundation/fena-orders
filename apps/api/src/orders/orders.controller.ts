@@ -1,4 +1,7 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Query, UseInterceptors } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import { MINUTE_MS } from '../common/rate-limit/rate-limit.module';
+import { env } from '../config/env';
 import { DomainError } from '../common/errors';
 import { Idempotent, IdempotencyInterceptor } from '../common/idempotency/idempotency.interceptor';
 import { parse } from '../common/zod';
@@ -20,8 +23,10 @@ export class OrdersController {
     return this.orders.quote(parse(OrderRequest, body));
   }
 
+  /** Each order holds stock for 10 minutes, so creation gets a much lower limit than reads. */
   @Post()
   @Idempotent()
+  @Throttle({ default: { limit: env.RATE_LIMIT_CHECKOUT_PER_MINUTE, ttl: MINUTE_MS } })
   create(@Body() body: unknown) {
     return this.orders.create(parse(OrderRequest, body));
   }

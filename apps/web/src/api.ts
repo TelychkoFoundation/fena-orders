@@ -72,6 +72,8 @@ export function errorMessage(err: unknown): string {
       return 'This coupon has already been used or is held by another open order.';
     case 'COUPON_NOT_APPLICABLE':
       return `This coupon applies only to ${err.details?.category ?? 'other'} products.`;
+    case 'TOO_MANY_REQUESTS':
+      return 'Too many attempts. Please wait a minute and try again.';
     case 'REFUND_WINDOW_CLOSED':
       return err.message;
     case 'INVALID_STATE':

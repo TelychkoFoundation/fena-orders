@@ -13,6 +13,12 @@ const EnvSchema = z.object({
   VAT_RATE_BPS_GB: z.coerce.number().int().min(0).default(2000),
   VAT_RATE_BPS_IE: z.coerce.number().int().min(0).default(2300),
   EMAIL_FAILURE_RATE: z.coerce.number().min(0).max(1).default(0),
+  // Rate limits per client IP, per minute (shared across API instances via Redis).
+  RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(300),
+  RATE_LIMIT_CHECKOUT_PER_MINUTE: z.coerce.number().int().positive().default(10),
+  RATE_LIMIT_LOOKUP_PER_MINUTE: z.coerce.number().int().positive().default(20),
+  /** Set to the number of proxies in front of the API (e.g. 1 behind a load balancer) so the client IP is used. */
+  TRUST_PROXY: z.coerce.number().int().min(0).default(0),
   REFUND_PROCESSING_MS: z.coerce.number().int().min(0).default(3000),
 });
 

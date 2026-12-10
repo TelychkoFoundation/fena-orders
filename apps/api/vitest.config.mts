@@ -9,6 +9,10 @@ const testEnv = {
   REFUND_PROCESSING_MS: '0',
   ORDER_EXPIRY_SECONDS: '600',
   REFUND_WINDOW_DAYS: '14',
+  // High enough not to interfere with the concurrency tests; test/rate-limit.spec.ts lowers them.
+  RATE_LIMIT_PER_MINUTE: '100000',
+  RATE_LIMIT_CHECKOUT_PER_MINUTE: '100000',
+  RATE_LIMIT_LOOKUP_PER_MINUTE: '100000',
 };
 Object.assign(process.env, testEnv); // visible to globalSetup as well as the test workers
 

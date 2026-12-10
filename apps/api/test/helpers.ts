@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import { getQueueToken } from '@nestjs/bullmq';
 import type { Job } from 'bullmq';
 import { AppModule } from '../src/app.module';
+import { RedisThrottlerStorage } from '../src/common/rate-limit/redis-throttler.storage';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { QUEUES } from '../src/queue/queues';
 
@@ -36,6 +37,7 @@ export async function createApp(): Promise<TestContext> {
   const app = moduleRef.createNestApplication({ logger: false });
   app.setGlobalPrefix('api');
   await app.init();
+  await app.get(RedisThrottlerStorage).clear(); // counters from a previous run must not leak in
   return { app, prisma: app.get(PrismaService), enqueued };
 }
 
